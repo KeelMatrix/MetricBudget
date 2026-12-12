@@ -4,6 +4,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
     <PackageVersion Include="System.Diagnostics.DiagnosticSource" Version="8.0.1" />
 
     <!-- Shared KeelMatrix telemetry for the anonymous activation/heartbeat signal. -->

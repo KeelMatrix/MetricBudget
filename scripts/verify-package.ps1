@@ -567,7 +567,8 @@ function Assert-PackageMetadata {
         {
             Assert-ContainsExactly $actualDependencies @(
                 "KeelMatrix.Telemetry [0.1.1]",
-                "System.Diagnostics.DiagnosticSource 8.0.1") "netstandard2.0 dependency set mismatch."
+                "System.Diagnostics.DiagnosticSource 8.0.1",
+                "System.Text.Json 10.0.16") "netstandard2.0 dependency set mismatch."
         }
         else
         {
