@@ -149,9 +149,13 @@ foreach ($node in @($packages.SelectNodes("/*[local-name()='Project']/*[local-na
     $packageVersions[$node.GetAttribute("Include")] = $node.GetAttribute("Version")
 }
 
-if (-not $packageVersions.ContainsKey("KeelMatrix.Telemetry") -or $packageVersions["KeelMatrix.Telemetry"] -ne "[0.1.1]")
+if ($packageVersions["KeelMatrix.Telemetry"] -ne "[0.1.1, 0.2.0)")
 {
-    Fail "Dependency metadata mismatch: KeelMatrix.Telemetry must use the exact range [0.1.1]."
+    Fail "Dependency metadata mismatch: KeelMatrix.Telemetry must use the patch range [0.1.1, 0.2.0)."
+}
+if ($packageVersions["System.Text.Json"] -ne "10.0.16")
+{
+    Fail "Dependency metadata mismatch: System.Text.Json must use minimum version 10.0.16."
 }
 if (-not $packageVersions.ContainsKey("System.Diagnostics.DiagnosticSource") -or $packageVersions["System.Diagnostics.DiagnosticSource"] -ne "8.0.1")
 {
@@ -198,7 +202,7 @@ else { "" }
 $unreleasedText = [regex]::Replace($unreleasedText, '(?s)<!--.*?-->', '')
 if (-not [string]::IsNullOrWhiteSpace($unreleasedText))
 {
-    Fail "Changelog mismatch: substantive content remains under Unreleased; finalize the first-release entry before tagging or publishing."
+    Fail "Changelog mismatch: substantive content remains under Unreleased; finalize the release entry before tagging or publishing."
 }
 
 $releaseStart = -1
@@ -263,16 +267,19 @@ if ($releaseText -match '(?i)\bplanned\b|\bunreleased\b|not\s+yet\s+published|no
 $categories = @($releaseLines | ForEach-Object {
         if ($_ -match '^###\s+(?<category>.+?)\s*$') { $Matches.category.Trim() }
     })
-if ($categories.Count -eq 0 -or $categories -notcontains "Added")
-{
-    Fail "Changelog structure mismatch: released version '$Version' must contain an Added section."
+$allowedCategories = if ($Version -eq "0.1.0") { @("Added") } else {
+    @("Added", "Changed", "Deprecated", "Removed", "Fixed", "Security")
 }
-$unsupportedCategory = @($categories | Where-Object { $_ -ne "Added" } | Select-Object -First 1)
+if ($categories.Count -eq 0)
+{
+    Fail "Changelog structure mismatch: released version '$Version' must contain a category from: $($allowedCategories -join ', ')."
+}
+$unsupportedCategory = @($categories | Where-Object { $allowedCategories -notcontains $_ } | Select-Object -First 1)
 if ($unsupportedCategory.Count -gt 0)
 {
-    Fail "Changelog structure mismatch: first release '$Version' must contain only an Added section; found '$unsupportedCategory'."
+    Fail "Changelog structure mismatch: unsupported category '$unsupportedCategory' for '$Version'. Allowed: $($allowedCategories -join ', ')."
 }
-if ($releaseText -match '(?i)\bnow\b|\bno longer\b|\bpreviously\b|\bformerly\b|\bused to\b|\bfixed\b|\bfixes\b|\bcorrected\b|\bresolved\b|\baddressed\b|this removes|this fixes|changed from')
+if ($Version -eq "0.1.0" -and $releaseText -match '(?i)\bnow\b|\bno longer\b|\bpreviously\b|\bformerly\b|\bused to\b|\bfixed\b|\bfixes\b|\bcorrected\b|\bresolved\b|\baddressed\b|this removes|this fixes|changed from')
 {
     Fail "Changelog wording mismatch: first-release entry '$Version' contains pre-release remediation or transition wording."
 }

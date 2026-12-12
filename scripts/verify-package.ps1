@@ -546,10 +546,8 @@ function Assert-PackageMetadata {
     }
 
     $groups = @($dependencies.SelectNodes("./*[local-name()='group']"))
-    if ($groups.Count -ne 2)
-    {
-        throw "Expected exactly two target-framework dependency groups; found $($groups.Count)."
-    }
+    $frameworks = @($groups | ForEach-Object { $_.GetAttribute("targetFramework") -replace '^\.NETStandard', 'netstandard' })
+    Assert-ContainsExactly $frameworks @("net8.0", "netstandard2.0") "Package dependency groups mismatch."
 
     foreach ($group in $groups)
     {
@@ -561,12 +559,12 @@ function Assert-PackageMetadata {
 
         if ($targetFramework -ieq "net8.0")
         {
-            Assert-ContainsExactly $actualDependencies @("KeelMatrix.Telemetry [0.1.1]") "net8.0 dependency set mismatch."
+            Assert-ContainsExactly $actualDependencies @("KeelMatrix.Telemetry [0.1.1, 0.2.0)") "net8.0 dependency set mismatch."
         }
         elseif ($targetFramework -ieq ".NETStandard2.0" -or $targetFramework -ieq "netstandard2.0")
         {
             Assert-ContainsExactly $actualDependencies @(
-                "KeelMatrix.Telemetry [0.1.1]",
+                "KeelMatrix.Telemetry [0.1.1, 0.2.0)",
                 "System.Diagnostics.DiagnosticSource 8.0.1",
                 "System.Text.Json 10.0.16") "netstandard2.0 dependency set mismatch."
         }

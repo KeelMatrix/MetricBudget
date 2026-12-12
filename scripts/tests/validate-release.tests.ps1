@@ -32,6 +32,7 @@ function Write-Changelog {
     param(
         [Parameter(Mandatory = $true)][string] $Date,
         [string] $Version = "0.1.0",
+        [string] $Category = "Added",
         [string] $UnreleasedBody = ""
     )
 
@@ -50,7 +51,7 @@ function Write-Changelog {
         ""
         "## [$Version] - $Date"
         ""
-        "### Added"
+        "### $Category"
         ""
         "- Observed-cardinality verification."
     )) { $content.Add($line) }
@@ -118,6 +119,41 @@ try {
     $tagPositive = Invoke-ReleaseValidator @('-Tag', 'v0.1.0')
     Assert-True ($tagPositive.ExitCode -eq 0 -and $tagPositive.Output -match "RELEASE_VALIDATION=PASS") `
         "a finalized entry must pass through the tag validation path. Output: $($tagPositive.Output)"
+
+    $today = [DateTime]::UtcNow.ToString("yyyy-MM-dd", [Globalization.CultureInfo]::InvariantCulture)
+    Write-Changelog $today -Category Changed
+    $initial = Invoke-ReleaseValidator @('-Version', '0.1.0')
+    Assert-True ($initial.ExitCode -ne 0 -and $initial.Output -match 'Added') `
+        "the first release still requires Added. Output: $($initial.Output)"
+
+    Reset-Fixtures -Version '0.1.1'
+    Write-Changelog $today -Version '0.1.1' -Category Changed
+    $patch = Invoke-ReleaseValidator @('-Tag', 'v0.1.1')
+    Assert-True ($patch.ExitCode -eq 0 -and $patch.Output -match 'RELEASE_VALIDATION=PASS') `
+        "a patch can change dependency requirements without adding features. Output: $($patch.Output)"
+
+    $packagesPath = Join-Path $testRoot "Directory.Packages.props"
+    $packages = [IO.File]::ReadAllText($packagesPath)
+    foreach ($case in @(
+        @{ Id = 'KeelMatrix.Telemetry'; Version = '[0.1.1]' }
+        @{ Id = 'KeelMatrix.Telemetry'; Version = '[0.1.2]' }
+        @{ Id = 'KeelMatrix.Telemetry'; Version = '[0.1.0, 0.2.0)' }
+        @{ Id = 'System.Text.Json'; Version = '10.0.12' }
+    )) {
+        $fixture = [xml]$packages
+        $node = $fixture.SelectSingleNode("//PackageVersion[@Include='$($case.Id)']")
+        $node.SetAttribute('Version', $case.Version)
+        $fixture.Save($packagesPath)
+        $result = Invoke-ReleaseValidator @('-Version', '0.1.1')
+        Assert-True ($result.ExitCode -ne 0 -and $result.Output.Contains($case.Id)) `
+            "unexpected acceptance or diagnostic for $($case.Id) $($case.Version). Output: $($result.Output)"
+    }
+    [IO.File]::WriteAllText($packagesPath, $packages, $utf8NoBom)
+
+    Write-Changelog $today -Version '0.1.1' -Category Unknown
+    $unknown = Invoke-ReleaseValidator @('-Version', '0.1.1')
+    Assert-True ($unknown.ExitCode -ne 0 -and $unknown.Output -match 'Unknown') `
+        "a patch must still reject an unknown category. Output: $($unknown.Output)"
 
     Reset-Fixtures
     Write-Changelog ([DateTime]::UtcNow.ToString("yyyy-MM-dd", [Globalization.CultureInfo]::InvariantCulture)) `
@@ -189,7 +225,7 @@ try {
     Assert-True ($releaseWorkflow -notmatch '(?m)^\s*run:\s*dotnet pack\b') `
         "release packaging must not bypass the package gate with a raw dotnet pack command."
 
-    Write-Output "RELEASE_VALIDATION_TEST=PASS cases=17"
+    Write-Output "RELEASE_VALIDATION_TEST=PASS cases=24"
 }
 finally {
     if (Test-Path -LiteralPath $testRoot) {

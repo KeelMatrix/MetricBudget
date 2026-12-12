@@ -15,6 +15,9 @@ dotnet add package KeelMatrix.MetricBudget --version 0.1.1
 The package works from a test project or a CI step and needs no collector, exporter, or backend. It targets
 `net8.0` and `netstandard2.0`.
 
+Both targets accept `KeelMatrix.Telemetry` 0.1.x starting at 0.1.1. The .NET Standard 2.0 asset also requires
+`System.Text.Json` 10.0.16 or later. The .NET 8 asset uses the runtime's JSON library by default.
+
 ## Quick Start
 
 ```csharp
