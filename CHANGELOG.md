@@ -6,11 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-13
+
 ### Changed
 
-- Allow `KeelMatrix.Telemetry` 0.1.x patches starting at 0.1.1 so packages can share a compatible version.
-  The .NET Standard 2.0 asset requires `System.Text.Json` 10.0.16 or later even with Telemetry 0.1.1.
-- Delegate activation suppression, heartbeat cadence, and failure handling to the shared telemetry client.
+- MetricBudget can share `KeelMatrix.Telemetry` 0.1.1 or any later 0.1.x patch with other packages.
+- The .NET Standard 2.0 asset now requires `System.Text.Json` 10.0.16 or later, even with `KeelMatrix.Telemetry` 0.1.1.
+- Each completed verification that observes a selected instrument now requests both activation and a heartbeat
+  from the [shared telemetry client](PRIVACY.md), which handles duplicate requests.
 
 ## [0.1.0] - 2026-10-03
 
