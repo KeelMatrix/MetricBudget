@@ -118,12 +118,11 @@ jobs:
 
       - name: Verify resolved .NET SDK
         shell: pwsh
-        run: |
-          $expected = ([string](Get-Content -Raw global.json | ConvertFrom-Json).sdk.version).Trim()
-          $resolved = (& dotnet --version).Trim()
-          if ($resolved -ne $expected) {
-              throw "Resolved .NET SDK '$resolved' does not match the global.json pin '$expected'."
-          }
+        run: ./scripts/validate-sdk.ps1
+
+      - name: Test SDK selection and workflow integration
+        shell: pwsh
+        run: ./scripts/tests/validate-sdk.tests.ps1
 
       - name: Test website package metadata contract
         shell: pwsh
