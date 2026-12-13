@@ -2,15 +2,7 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
 $validatorPath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../validate-website-metadata.ps1"))
-$scratchRoot = if (-not [string]::IsNullOrWhiteSpace($env:PAPERCLIP_RUN_SCRATCH_DIR)) {
-    $env:PAPERCLIP_RUN_SCRATCH_DIR
-} elseif (-not [string]::IsNullOrWhiteSpace($env:PAPERCLIP_SCRATCH_DIR)) {
-    $env:PAPERCLIP_SCRATCH_DIR
-} else {
-    [IO.Path]::GetTempPath()
-}
-$scratchRoot = [IO.Path]::GetFullPath($scratchRoot)
-New-Item -ItemType Directory -Path $scratchRoot -Force | Out-Null
+$scratchRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $fixtureRoot = Join-Path $scratchRoot ("MetricBudget-website-metadata-" + [Guid]::NewGuid().ToString("N"))
 $firstProjectDirectory = Join-Path $fixtureRoot "src/KeelMatrix.MetricBudget"
 $secondProjectDirectory = Join-Path $fixtureRoot "src/KeelMatrix.MetricBudget.Component"
@@ -158,10 +150,9 @@ function Invoke-ValidatorCase {
     Write-Output "WEBSITE_METADATA_TEST=PASS case=$Name"
 }
 
+New-Item -ItemType Directory -Path $fixtureRoot | Out-Null
 try
 {
-    New-Item -ItemType Directory -Path $fixtureRoot -Force | Out-Null
-
     Write-Fixture
     Invoke-ValidatorCase -Name "valid-single-primary" -ShouldPass $true
 
